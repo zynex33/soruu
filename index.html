@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASP.NET MVC Quiz - Final Sürüm</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid #3b82f6;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: #60a5fa;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .topic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .topic-card {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid #334155;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .topic-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .topic-card h3 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .topic-card p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        #quiz-area {
+            display: none;
+        }
+
+        .question-box {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid #334155;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .question-number {
+            background: #3b82f6;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .difficulty {
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+        }
+
+        .difficulty.easy {
+            background: #10b981;
+            color: white;
+        }
+
+        .difficulty.medium {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .difficulty.hard {
+            background: #ef4444;
+            color: white;
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            color: #f1f5f9;
+        }
+
+        .code-block {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            color: #e2e8f0;
+            white-space: pre-wrap;
+        }
+
+        .code-block .keyword {
+            color: #c792ea;
+        }
+
+        .code-block .string {
+            color: #c3e88d;
+        }
+
+        .code-block .comment {
+            color: #546e7a;
+        }
+
+        .code-block .type {
+            color: #82aaff;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option:hover:not(.disabled) {
+            border-color: #3b82f6;
+            background: #263548;
+        }
+
+        .option.correct {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        .option.wrong {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .option.disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .option-letter {
+            width: 35px;
+            height: 35px;
+            background: #334155;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        .option.correct .option-letter {
+            background: #10b981;
+            color: white;
+        }
+
+        .option.wrong .option-letter {
+            background: #ef4444;
+            color: white;
+        }
+
+        .explanation {
+            display: none;
+            background: linear-gradient(145deg, #1a2e1a, #0f1f0f);
+            border: 2px solid #10b981;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .explanation.wrong-answer {
+            background: linear-gradient(145deg, #2e1a1a, #1f0f0f);
+            border-color: #ef4444;
+        }
+
+        .explanation h4 {
+            color: #10b981;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .explanation.wrong-answer h4 {
+            color: #ef4444;
+        }
+
+        .explanation p {
+            line-height: 1.7;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #475569;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        .progress-container {
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #334155;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            color: #94a3b8;
+        }
+
+        #score-screen {
+            display: none;
+            text-align: center;
+            padding: 50px;
+        }
+
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 5px solid #3b82f6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+        }
+
+        .score-circle .score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        .score-circle .label {
+            color: #94a3b8;
+        }
+
+        .score-message {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        .score-details {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .score-stat {
+            text-align: center;
+        }
+
+        .score-stat .number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .score-stat.correct .number {
+            color: #10b981;
+        }
+
+        .score-stat.wrong .number {
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 ASP.NET MVC Quiz</h1>
+            <p>İnternet Programcılığı - Final Kampı (100 Soru)</p>
+        </header>
+
+        <div id="topic-selection">
+            <h2 style="text-align: center; margin-bottom: 30px; color: #60a5fa;">📚 Konu Seçin (Her Biri 20 Soru)</h2>
+            <div class="topic-grid">
+                <div class="topic-card" onclick="startQuiz('mvc')">
+                    <h3>🏗️ MVC Mimarisi</h3>
+                    <p>Temel, DI, Areas, Routing</p>
+                </div>
+                <div class="topic-card" onclick="startQuiz('layout')">
+                    <h3>📄 Layout Kullanımı</h3>
+                    <p>Sections, ViewImports, Partial</p>
+                </div>
+                <div class="topic-card" onclick="startQuiz('model')">
+                    <h3>📦 Model Tanımlama</h3>
+                    <p>Validations, Enums, Attributes</p>
+                </div>
+                <div class="topic-card" onclick="startQuiz('binding')">
+                    <h3>🔗 Model Binding</h3>
+                    <p>FromQuery, FromBody, Complex Types</p>
+                </div>
+                <div class="topic-card" onclick="startQuiz('middleware')">
+                    <h3>⚙️ Middleware</h3>
+                    <p>Session, Cors, Error Handling</p>
+                </div>
+                <div class="topic-card" onclick="startQuiz('all')">
+                    <h3>📝 Final Sınavı</h3>
+                    <p>Tüm konulardan rastgele 30 soru</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-area">
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <p class="progress-text" id="progress-text">Soru 1 / 20</p>
+            </div>
+            <div class="question-box" id="question-box"></div>
+            <div class="explanation" id="explanation">
+                <h4>📖 Açıklama</h4>
+                <p id="explanation-text"></p>
+                <div class="code-block" id="explanation-code"></div>
+            </div>
+            <div class="navigation">
+                <button class="btn btn-secondary" onclick="backToTopics()">← Konulara Dön</button>
+                <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()" style="display: none;">Sonraki
+                    Soru →</button>
+            </div>
+        </div>
+
+        <div id="score-screen">
+            <div class="score-circle">
+                <span class="score" id="final-score">0%</span>
+                <span class="label">Başarı</span>
+            </div>
+            <h2 class="score-message" id="score-message">Tebrikler!</h2>
+            <div class="score-details">
+                <div class="score-stat correct">
+                    <div class="number" id="correct-count">0</div>
+                    <div>Doğru</div>
+                </div>
+                <div class="score-stat wrong">
+                    <div class="number" id="wrong-count">0</div>
+                    <div>Yanlış</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="backToTopics()">Tekrar Dene</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = {
+            mvc: [
+                { question: "MVC'nin açılımı nedir?", options: ["Model View Controller", "Main Virtual Code", "Model Visual Core", "Make View Code"], correct: 0, difficulty: "easy", explanation: "MVC (Model-View-Controller), uygulamayı veri (Model), arayüz (View) ve iş mantığı (Controller) olarak üç ana bileşene ayıran mimaridir.", code: `M-V-C` },
+                { question: "Controller'ın asıl görevi nedir?", options: ["Veritabanını tasarlamak", "Gelen istekleri (Request) karşılamak ve uygun View veya veriyi döndürmek", "CSS kodlarını yazmak", "HTML sayfasını boyamak"], correct: 1, difficulty: "easy", explanation: "Controller, kullanıcıdan gelen isteği alır, gerekirse Model ile işlem yapar ve sonucu View'e gönderir.", code: `public class HomeController : Controller { ... }` },
+                { question: "Bir Controller içindeki metodun dışarıdan (URL ile) erişilebilir olması için ne olması gerekir?", options: ["private olmalı", "static olmalı", "public olmalı", "void olmalı"], correct: 2, difficulty: "easy", explanation: "Action metodları varsayılan olarak public olmalıdır, aksi takdirde yönlendirme (routing) sistemi bunları göremez.", code: `public IActionResult Index()` },
+                { question: "View (Görünüm) katmanının temel sorumluluğu nedir?", options: ["Veriyi işlemek", "Kullanıcı arayüzünü (UI) oluşturmak ve göstermek", "Veritabanı bağlantısı kurmak", "Şifreleme yapmak"], correct: 1, difficulty: "easy", explanation: "View, Controller'dan gelen veriyi (Model) kullanarak kullanıcıya HTML çıktısı üretir.", code: `Index.cshtml` },
+                { question: "Route (Yönlendirme) mekanizması ne işe yarar?", options: ["İnternet hızını artırır", "Gelen URL'yi (örn: /Home/Index) uygun Controller ve Action'a eşler", "Veritabanı tablosu oluşturur", "Resimleri sıkıştırır"], correct: 1, difficulty: "easy", explanation: "Routing, URL desenlerini analiz ederek isteği doğru kod bloğuna yönlendirir.", code: `{controller=Home}/{action=Index}/{id?}` },
+                { question: "Bir Action metodundan sadece düz metin (String) döndürmek için hangi dönüş tipi kullanılır?", options: ["ViewResult", "ContentResult veya string", "JsonResult", "EmptyResult"], correct: 1, difficulty: "medium", explanation: "Eğer View() değil de sadece metin döndürülecekse string veya Content() kullanılabilir.", code: `return Content("Merhaba");` },
+                { question: "ASP.NET Core projesinin giriş noktası (Entry Point) hangi dosyadır?", options: ["Index.cshtml", "Web.config", "Program.cs", "Global.asax"], correct: 2, difficulty: "medium", explanation: "Modern .NET Core uygulamaları Program.cs dosyasındaki Main metodu ile başlar.", code: `public static void Main(string[] args)` },
+                { question: "Areas (Alanlar) ne için kullanılır?", options: ["Veritabanı boyutu artırmak için", "Büyük projeleri mantıksal bölümlere (Admin, User, vb.) ayırmak için", "Renk paleti oluşturmak için", "Hata gizlemek için"], correct: 1, difficulty: "medium", explanation: "Areas, büyük projelerde Controller, Model ve View'leri modüler gruplara ayırarak yönetimi kolaylaştırır.", code: `[Area("Admin")]` },
+                { question: "Bir Action'ın sadece POST isteklerini kabul etmesi için hangi attribute kullanılır?", options: ["[HttpGet]", "[HttpPost]", "[HttpPut]", "[ActionName]"], correct: 1, difficulty: "easy", explanation: "[HttpPost] attribute'u, o metodun sadece form gönderimi gibi POST işlemlerinde çalışmasını sağlar.", code: `[HttpPost]` },
+                { question: "ViewBag nedir?", options: ["Veritabanı tablosudur", "Controller'dan View'e dinamik veri taşıyan bir nesnedir", "CSS kütüphanesidir", "Tarayıcı eklentisidir"], correct: 1, difficulty: "medium", explanation: "ViewBag, dynamic tipte olup Controller ile View arasında küçük verileri taşımak için kullanılır.", code: `ViewBag.Title = "Ana Sayfa";` },
+                { question: "IActionResult arabirimi (interface) neyi temsil eder?", options: ["Sadece View dosyasını", "Bir Action'ın döndürebileceği (View, JSON, File vb.) tüm sonuç tiplerini", "Veritabanı bağlantısını", "Hata kodunu"], correct: 1, difficulty: "medium", explanation: "IActionResult; ViewResult, JsonResult, ContentResult gibi tüm dönüş tiplerinin atasıdır.", code: `public IActionResult Index()` },
+                { question: "Dependency Injection (DI) nedir?", options: ["Kodları karıştırmaktır", "Bağımlılıkların dışarıdan verilerek (Inject) nesneler arası sıkı bağın (Tight Coupling) azaltılmasıdır", "Virüs temizleme yöntemidir", "Veritabanı yedeği almaktır"], correct: 1, difficulty: "hard", explanation: "DI, sınıfların ihtiyaç duyduğu servisleri (örn: veritabanı servisi) constructor üzerinden almasını sağlar.", code: `public HomeController(ILogger<HomeController> logger)` },
+                { question: "Service (Servis) kaydı hangi dosyada yapılır?", options: ["Index.cshtml", "Program.cs", "Layout.cshtml", "Style.css"], correct: 1, difficulty: "medium", explanation: "Servisler (DI Container), Program.cs içinde builder.Services.Add... metotları ile kaydedilir.", code: `builder.Services.AddControllersWithViews();` },
+                { question: "Constructor Injection ne zaman gerçekleşir?", options: ["Uygulama kapanırken", "Controller sınıfı örneklendiğinde (Instance alındığında)", "Asla gerçekleşmez", "Sunucu çöktüğünde"], correct: 1, difficulty: "hard", explanation: "ASP.NET Core, bir Controller'a istek geldiğinde o sınıfı oluşturur ve constructor'ındaki parametreleri (servisleri) otomatik sağlar.", code: `public HomeController(IMyService service)` },
+                { question: "Convention-based Routing (Geleneksel Yönlendirme) nerede tanımlanır?", options: ["View dosyasında", "Controller metodunun başında", "Program.cs içinde MapControllerRoute ile", "Veritabanında"], correct: 2, difficulty: "medium", explanation: "Genel şablon (/{controller}/{action}/{id?}), Program.cs dosyasında tanımlanır.", code: `app.MapControllerRoute(...)` },
+                { question: "Attribute Routing nedir?", options: ["CSS attribute'larıdır", "Route tanımlarının doğrudan Controller veya Action metodunun üzerine yazılmasıdır", "Hatalı bir yöntemdir", "Dosya yolu belirlemektir"], correct: 1, difficulty: "medium", explanation: "Özel URL desenleri için Action üzerine [Route(\"urunler/detay\")] gibi tanımlamalar yapılır.", code: `[Route("api/[controller]")]` },
+                { question: "ViewImports dosyası MVC projelerinde ne sağlar?", options: ["Resim import eder", "Ortak namespace (using) ve tag helper tanımlarını tüm View'lere ekler", "JavaScript kütüphanesi ekler", "Layout'u siler"], correct: 1, difficulty: "medium", explanation: "_ViewImports.cshtml dosyasındaki using ifadeleri tüm razor dosyalarında geçerli olur.", code: `@using MyProject.Models` },
+                { question: "Razor View Engine nedir?", options: ["Motor parçasıdır", "ASP.NET MVC'de HTML ile C# kodunu bir arada yazmayı sağlayan görüntüleme motorudur", "Veritabanı motorudur", "Oyun motorudur"], correct: 1, difficulty: "easy", explanation: "Razor, @ sembolü ile HTML içine C# kodları gömmemizi sağlar.", code: `<h1>@Model.Ad</h1>` },
+                { question: "Tag Helper nedir?", options: ["Etiket yardımcısıdır, HTML elementlerine sunucu tarafı yetenekleri kazandırır", "HTML etiketlerini siler", "Sadece yorum satırıdır", "Google analiz aracıdır"], correct: 0, difficulty: "medium", explanation: "Tag Helper'lar (örn: asp-controller, asp-action), HTML etiketlerini sunucu tarafında işleyerek dinamik HTML üretir.", code: `<a asp-controller="Home" asp-action="Index">` },
+                { question: "Scaffolding ne demektir?", options: ["Bina iskelesi", "MVC projesinde Controller, View ve Model kodlarının otomatik üretilmesi", "Kodları silmek", "Projeyi dondurmak"], correct: 1, difficulty: "easy", explanation: "Visual Studio Scaffolding, CRUD işlemleri için gerekli standart kodları otomatik oluşturur.", code: `Add > New Scaffolded Item` }
+            ],
+            layout: [
+                { question: "_Layout.cshtml dosyasının temel amacı nedir?", options: ["Veritabanı bağlantısı", "Hata yönetimi", "Sayfalar arası ortak tasarım şablonu", "Kullanıcı girişi"], correct: 2, difficulty: "easy", explanation: "Layout dosyaları, web sitesindeki tüm sayfalarda ortak olan Header, Footer, Menü gibi alanları tek bir yerden yönetmeyi sağlar.", code: `Views/Shared/_Layout.cshtml` },
+                { question: "@RenderBody() metodu ne işe yarar?", options: ["Sayfanın arka planını boyar", "Alt View'in içeriğinin basılacağı yeri belirler", "CSS dosyalarını yükler", "JavaScript çalıştırır"], correct: 1, difficulty: "easy", explanation: "Layout dosyasında @RenderBody() çağrılan yere, o anki View'in (örn. Index.cshtml) içeriği yerleştirilir.", code: `<main>\n    @RenderBody()\n</main>` },
+                { question: "Layout dosyaları standart olarak hangi klasörde bulunur?", options: ["Views/Home", "Views/Admin", "Views/Shared", "Models"], correct: 2, difficulty: "easy", explanation: "Paylaşılan görünümler (Layouts, Partial Views) 'Views/Shared' klasöründe tutulur.", code: `Views/Shared/` },
+                { question: "Tüm View'lerin varsayılan Layout'unu belirleyen dosya hangisidir?", options: ["_Global.cshtml", "_Config.cshtml", "_ViewStart.cshtml", "_Master.cshtml"], correct: 2, difficulty: "easy", explanation: "_ViewStart.cshtml dosyası, her View çalıştırılmadan önce çalışır ve varsayılan Layout atamasını yapar.", code: `@{ Layout = "_Layout"; }` },
+                { question: "Yazılım geliştirmede DRY (Don't Repeat Yourself) prensibi Layout ile nasıl ilişkilidir?", options: ["Layout kod tekrarını artırır", "Layout ile her sayfada menü kodunu tekrar yazmaktan kurtuluruz", "DRY veritabanı ile ilgilidir", "Alakasızdır"], correct: 1, difficulty: "medium", explanation: "Layout kullanımı, ortak HTML kodlarını (header, footer vb.) tek bir dosyada tutarak kod tekrarını önler ve bakım kolaylığı sağlar.", code: `DRY = Tekrar Etme` },
+                { question: "Partial View ile Layout arasındaki kavramsal fark nedir?", options: ["Fark yoktur", "Layout tüm sayfayı kapsayan çatıdır, Partial View sayfa içindeki küçük parçalardır", "Partial View daha büyüktür", "Layout sadece CSS içerir"], correct: 1, difficulty: "medium", explanation: "Layout sayfanın genel iskeletidir. Partial View ise bir login paneli, menü veya ürün kartı gibi yeniden kullanılabilir küçük bileşenlerdir.", code: `_Layout.cshtml (Çatı) vs _LoginPanel.cshtml (Parça)` },
+                { question: "ViewStart dosyasının varlığı hangi tasarım desenini veya prensibini destekler?", options: ["Singleton", "Centralized Configuration (Merkezi Yapılandırma)", "MVC", "Decorator"], correct: 1, difficulty: "hard", explanation: "ViewStart, layout ataması gibi yapılandırmaları tek bir merkezden yönetmeyi sağlayarak, her dosyada ayrı ayar yapma ihtiyacını ortadan kaldırır.", code: `Merkezi Yönetim` },
+                { question: "@RenderSection(\"Scripts\", required: false) ifadesindeki 'false' ne anlama gelir?", options: ["Bu bölüm çalışmaz", "Bu bölüm zorunlu değildir", "Bu bölüm yanlıştır", "Bu bölüm gizlidir"], correct: 1, difficulty: "medium", explanation: "required: false parametresi, View sayfasının bu section'ı doldurmak zorunda olmadığını belirtir.", code: `@RenderSection("Scripts", required: false)` },
+                { question: "Bir View sayfasında Layout kullanmak istemiyorsak ne yaparız?", options: ["Layout dosyasını sileriz", "Layout = null; ataması yaparız", "@NoLayout kullanırız", "Mümkün değildir"], correct: 1, difficulty: "medium", explanation: "View'in başında Layout propertysine null atanırsa o sayfa layoutsız (bağımsız) çalışır.", code: `@{ Layout = null; }` },
+                { question: "Partial View çağırmak için hangi HTML Helper kullanılır?", options: ["@Html.Render()", "@Html.Load()", "@Html.Partial() veya <partial>", "@Html.Include()"], correct: 2, difficulty: "medium", explanation: "Eskiden @Html.Partial kullanılırdı, şimdi Tag Helper olarak <partial name='_Login' /> kullanımı yaygındır.", code: `<partial name="_Navbar" />` },
+                { question: "Partial View dosya isimleri genellikle hangi karakterle başlar?", options: ["$", "#", "_ (Alt tire)", "@"], correct: 2, difficulty: "medium", explanation: "Partial view'ler ve Layout'lar, doğrudan URL ile çağrılmadıklarını belirtmek için genellikle _ (alt çizgi) ile başlar.", code: `_OgrenciKart.cshtml` },
+                { question: "İç içe (Nested) Layout kullanımı mümkün müdür?", options: ["Hayır, sadece 1 Layout olabilir", "Evet, bir Layout başka bir Layout kullanabilir", "Sadece .NET 9'da mümkündür", "Performansı çok düşürür, yasaktır"], correct: 1, difficulty: "hard", explanation: "Evet, bir Layout dosyası da kendi içinde 'Layout = \"_AnaLayout\";' diyerek başka bir şablona gömülebilir.", code: `@{ Layout = "_AdminBase"; }` },
+                { question: "Layout sayfasından View sayfasına veri göndermenin en yaygın yolu nedir?", options: ["ViewBag / ViewData", "Session", "Cookie", "QueryString"], correct: 0, difficulty: "hard", explanation: "Controller'dan veya ActionFilter'dan set edilen ViewBag/ViewData değerleri Layout içinde okunabilir (Örn: Sayfa Başlığı).", code: `<title>@ViewData["Title"]</title>` },
+                { question: "Bir Section'ın tanımlı olup olmadığını kontrol eden metot hangisidir?", options: ["IsSectionDefined()", "HasSection()", "CheckSection()", "ExitSection()"], correct: 0, difficulty: "hard", explanation: "IsSectionDefined('Ad'), layout içinde bir section'ın view tarafından doldurulup doldurulmadığını kontrol eder.", code: `@if (IsSectionDefined("Sidebar")) { ... }` },
+                { question: "ViewStart dosyasının çalışma sırası nasıldır?", options: ["View'den SONRA", "Layout'tan SONRA", "View ve Layout'tan ÖNCE", "Rastgele"], correct: 2, difficulty: "hard", explanation: "Render sırası: 1. _ViewStart, 2. View, 3. Layout şeklindedir.", code: `_ViewStart -> Index.cshtml -> _Layout.cshtml` },
+                { question: "_ViewImports.cshtml dosyası ne işe yarar?", options: ["Import edilen resimleri tutar", "Tüm View'ler için geçerli olan using (namespace) ve tag helper tanımlarını içerir", "JavaScript import eder", "Hiçbiri"], correct: 1, difficulty: "medium", explanation: "Her view sayfasında tek tek '@using MyApp.Models' yazmamak için bu dosya kullanılır.", code: `@using PortfolioSitesi` },
+                { question: "Static dosyaların (CSS/JS) versiyonlanması (Cache Busting) için hangi tag helper kullanılır?", options: ["asp-version='true'", "asp-append-version='true'", "asp-cache='false'", "asp-refresh='true'"], correct: 1, difficulty: "hard", explanation: "asp-append-version='true', dosya URL'sinin sonuna benzersiz bir hash ekleyerek tarayıcı önbelleğini yönetir.", code: `<script src="site.js" asp-append-version="true"><\/script>` },
+                { question: "Layout'ta belirli bir kısmın mutlaka View tarafından doldurulmasını istiyorsak ne yaparız?", options: ["required: true kullanırız", "ViewBag kullanırız", "Hata fırlatırız", "RenderBody kullanırız"], correct: 0, difficulty: "medium", explanation: "RenderSection metodu varsayılan olarak zorunludur (required: true). View bu alanı doldurmazsa hata alırsınız.", code: `@RenderSection("Scripts", required: true)` },
+                { question: "Bir Layout içinde 'await RenderSectionAsync' kullanmak neden daha iyidir?", options: ["Daha kısadır", "Asenkron çalıştığı için performansı artırabilir ve thread'i bloklamaz", "Hata vermez", "Eski yöntemdir"], correct: 1, difficulty: "hard", explanation: "Modern ASP.NET Core uygulamalarında I/O işlemlerinde thread bloklamamak için Async metotlar tercih edilir.", code: `@await RenderSectionAsync("Scripts")` },
+                { question: "View içinde Layout dosyasını dinamik olarak değiştirebilir miyiz?", options: ["Hayır", "Evet, Layout property'sine kod bloğu içinde farklı değer atayarak", "Sadece Controller'dan", "Sadece veritabanından"], correct: 1, difficulty: "medium", explanation: "Razor kodu içinde koşula göre (if/else) Layout değişkenine farklı dosya yolları atanabilir.", code: `Layout = IsAdmin ? "_AdminLayout" : "_Layout";` }
+            ],
+            model: [
+                { question: "Model klasörü ne için kullanılır?", options: ["CSS dosyaları için", "Veri yapılarını (Class) tutmak için", "Yönlendirme ayarları için", "Resimler için"], correct: 1, difficulty: "easy", explanation: "Model klasörü, uygulamanın veri teşkiliini sağlayan C# sınıflarını (Entity, ViewModel) barındırır.", code: `public class Urun { ... }` },
+                { question: "C# Property yapısındaki 'get' bloğu ne işe yarar?", options: ["Değer atar", "Değeri okur", "Değeri siler", "Değeri gizler"], correct: 1, difficulty: "easy", explanation: "get bloğu property'nin değerinin okunmasını, set bloğu ise değer atanmasını sağlar.", code: `public string Ad { get; set; }` },
+                { question: "Bir sınıfı 'public' yapmak ne anlama gelir?", options: ["Sadece kendi klasöründen erişilebilir", "Her yerden erişilebilir", "Erişilemez", "Sadece miras alanlar erişebilir"], correct: 1, difficulty: "easy", explanation: "public erişim belirleyicisi, sınıfın veya üyenin projenin her yerinden erişilebilir olmasını sağlar.", code: `public class Ogrenci` },
+                { question: "Model property'lerinde '?', (örn: string?) neyi ifade eder?", options: ["Soru işareti", "Hatalı kod", "Nullable (Boş olabilir)", "Gizli veri"], correct: 2, difficulty: "easy", explanation: "C# 8.0 sonrası, 'string?' gibi ifadeler değişkenin null değer alabileceğini belirtir.", code: `public string? Soyad { get; set; }` },
+                { question: "Model ile ViewModel arasındaki temel fark nedir?", options: ["ViewModel veritabanında saklanır", "Model veritabanını temsil eder, ViewModel sadece o ekrana (View) özgü veriyi taşır", "Fark yoktur", "Model sadece string tutar"], correct: 1, difficulty: "medium", explanation: "Model genellikle veritabanı tablosunun birebir karşılığıdır (Entity). ViewModel ise View'in ihtiyacına göre şekillendirilmiş, birleştirilmiş veya filtrelenmiş veridir.", code: `StudentEntity vs StudentLoginViewModel` },
+                { question: "Data Annotation (örn: [Required]) kavramı neden önemlidir?", options: ["Kodun rengini değiştirir", "Veriyi sunucu tarafında ve istemci tarafında merkezi olarak doğrulamayı sağlar", "Zorunlu değildir", "Sadece yorum satırıdır"], correct: 1, difficulty: "medium", explanation: "Data Annotation'lar, doğrulama kurallarını (Validation Rules) tek bir yerde (Model üzerinde) tanımlamamızı sağlar; MVC bunu hem HTML'de hem de Sunucuda otomatik kontrol eder.", code: `[Required], [StringLength]` },
+                { question: "Domain Model nedir?", options: ["İnternet alan adıdır", "Uygulamanın iş mantığını ve kurallarını içeren veri yapılarıdır", "Görsel tasarımdır", "Veritabanı bağlantı cümlesidir"], correct: 1, difficulty: "hard", explanation: "Domain Model, çözülen problemin (iş alanının) kurallarını, verilerini ve davranışlarını kapsayan nesnelerdir.", code: `Business Logic Layer` },
+                { question: "[DisplayName(\"Adı\")] attribute'u ne işe yarar?", options: ["Veritabanı adını değiştirir", "HTML label etiketinde görünecek metni belirler", "Değişken adını değiştirir", "Validasyon yapar"], correct: 1, difficulty: "medium", explanation: "@Html.LabelFor kullanıldığında property adı yerine bu attribute içindeki metin yazdırılır.", code: `[DisplayName("Öğrenci Adı")]\npublic string Ad { get; set; }` },
+                { question: "[DataType(DataType.Date)] ne sağlar?", options: ["Tarihi veritabanına kaydeder", "Input tipini 'date' olarak ayarlar (Takvim çıkar)", "Bugünün tarihini atar", "Hiçbiri"], correct: 1, difficulty: "medium", explanation: "HTML çıktısında <input type='date'> oluşmasını sağlar, böylece tarayıcı tarih seçici gösterir.", code: `[DataType(DataType.Date)]\npublic DateTime DogumTarihi { get; set; }` },
+                { question: "Hangi attribute bir alanın boş geçilemeyeceğini belirtir?", options: [" [Empty]", "[NullCheck]", "[Required]", "[Validate]"], correct: 2, difficulty: "medium", explanation: "[Required] attribute'u, Model Binding sırasında o alanın dolu olup olmadığını kontrol eder.", code: `[Required(ErrorMessage="Ad zorunlu")]` },
+                { question: "Model property'sine [Range(18, 99)] eklersek ne olur?", options: ["Sayı 18 ile 99 arasında olmalıdır", "Varsayılan değer 18 olur", "Sayı 18 veya 99 olmalıdır", "Sadece 18 yaşındakiler girebilir"], correct: 0, difficulty: "medium", explanation: "[Range] attribute'u sayısal değerlerin belirli bir aralıkta olmasını zorunlu kılar.", code: `[Range(18, 99)]\npublic int Yas { get; set; }` },
+                { question: "Static Class ve Normal Class arasındaki temel fark nedir?", options: ["Fark yoktur", "Static Class'tan 'new' ile nesne üretilemez", "Static Class daha yavaştır", "Normal Class bellekte yer kaplamaz"], correct: 1, difficulty: "hard", explanation: "Static class'lar uygulama boyunca tekildir (Singleton gibi davranır) ve instance (nesne) oluşturulamaz.", code: `public static class VeriDeposu` },
+                { question: "Bir View'in Model tipi nasıl belirlenir?", options: ["@model Directive ile", "@using ile", "Controller belirler", "Otomatik belirlenir"], correct: 0, difficulty: "hard", explanation: "View dosyasının en başında @model [SınıfAdı] diyerek hangi tiple çalışacağı belirtilir (Strongly Typed View).", code: `@model PortfolioSitesi.Models.Ogrenci` },
+                { question: "ViewModel (VM) kullanımı neden önerilir?", options: ["Zorunludur", "Veritabanı modelini View'den soyutlamak ve sadece gerekli veriyi taşımak için", "Daha hızlı olduğu için", "Daha az kod yazmak için"], correct: 1, difficulty: "hard", explanation: "Veritabanı entitylerini doğrudan View'e göndermek yerine, sadece o ekran için gereken verileri içeren ViewModel'ler kullanmak en iyi pratiktir.", code: `public class UrunViewModel { ... }` },
+                { question: "IEnumerable<T> tipi View'de ne için kullanılır?", options: ["Tek bir kayıt göstermek için", "Liste (koleksiyon) verisi göstermek için", "Resim göstermek için", "Sayfa numarası için"], correct: 1, difficulty: "hard", explanation: "Bir liste veya tablo gösterilecekse, Model tipi IEnumerable<T> veya List<T> olarak tanımlanır.", code: `@model IEnumerable<Ogrenci>\n@foreach (var o in Model)...` },
+                { question: "[StringLength(50)] ne işe yarar?", options: ["Metnin rengini belirler", "Metnin maksimum karakter sayısını kısıtlar", "Metni büyütür", "Metni siler"], correct: 1, difficulty: "easy", explanation: "Hem veritabanı şemasını etkiler (Max chars) hem de form girişinde istemci tarafı validasyon sağlar.", code: `[StringLength(50, MinimumLength = 3)]` },
+                { question: "[EmailAddress] attribute'u ne yapar?", options: ["Mail gönderir", "Girilen metnin geçerli bir e-posta formatında olup olmadığını kontrol eder", "E-postayı şifreler", "Outlook'u açar"], correct: 1, difficulty: "medium", explanation: "Kullanıcının 'a@b.com' gibi geçerli bir format girip girmediğini kontrol eder.", code: `[EmailAddress]\npublic string Email { get; set; }` },
+                { question: "[Compare(\"Password\")] validasyonu ne için kullanılır?", options: ["Şifre güvenliği ölçmek için", "İki alanın (örn: Şifre ve Şifre Tekrar) birbirine eşit olduğunu doğrulamak için", "Eski şifreyi kontrol etmek için", "Hash almak için"], correct: 1, difficulty: "medium", explanation: "Genellikle kayıt formlarında 'Şifre Tekrar' alanının 'Şifre' alanı ile aynı olup olmadığını kontrol eder.", code: `[Compare("Sifre")]\npublic string SifreTekrar { get; set; }` },
+                { question: "[ScaffoldColumn(false)] ne işe yarar?", options: ["Kolonu veritabanından siler", "Otomatik oluşturulan (Scaffold) View'lerde bu alanın gösterilmemesini sağlar", "Kolonu gizler", "Validasyonu kapatır"], correct: 1, difficulty: "hard", explanation: "EditorForModel() gibi helper'lar bu attribute'u görürse o alan için input kutusu oluşturmaz.", code: `[ScaffoldColumn(false)]\npublic int Id { get; set; }` },
+                { question: "Model içinde 'Enum' kullanmak View'de nasıl avantaj sağlar?", options: ["Sağlamaz", "Html.GetEnumSelectList ile kolayca Dropdown (Select) listesi oluşturulabilir", "Daha hızlı çalışır", "Veritabanı istemez"], correct: 1, difficulty: "hard", explanation: "ASP.NET Core, Enum tiplerini otomatik olarak SelectList'e çeviren helper metotlara sahiptir.", code: `<select asp-items="Html.GetEnumSelectList<Cinsiyet>()"></select>` }
+            ],
+            binding: [
+                { question: "Kullanıcıdan form verisi almak için genellikle hangi HTTP metodu kullanılır?", options: ["GET", "POST", "DELETE", "HEAD"], correct: 1, difficulty: "easy", explanation: "Veri gönderimi (Submit) işlemleri güvenli olması ve veri sınırı olmaması için POST ile yapılır.", code: `<form method="post">` },
+                { question: "asp-for='Ad' ifadesi HTML'de neye dönüşür?", options: ["id='Ad' name='Ad'", "class='Ad'", "style='Ad'", "onclick='Ad'"], correct: 0, difficulty: "easy", explanation: "Tag Helper, input elementine model property'sinin adını hem 'id' hem de 'name' attribute'u olarak ekler.", code: `<input name="Ad" id="Ad" ... >` },
+                { question: "Controller'da POST edilen veriyi parametre olarak nasıl alırız?", options: ["Alamayız", "Request.Form ile", "Metoda model sınıfını parametre vererek (Model Binding)", "Session ile"], correct: 2, difficulty: "easy", explanation: "ASP.NET Core, formdan gelen verileri otomatik olarak parametredeki nesnenin property'lerine eşler.", code: `public IActionResult Kaydet(Ogrenci ogr)` },
+                { question: "Form tag helper'ında asp-action neyi belirtir?", options: ["CSS sınıfını", "Formun gideceği Action metodunu", "JavaScript dosyasını", "Resim yolunu"], correct: 1, difficulty: "easy", explanation: "asp-action, form submit edildiğinde verilerin hangi metoda gönderileceğini belirler.", code: `<form asp-action="Kaydet">` },
+                { question: "Model Binding mekanizması ne işe yarar?", options: ["Veritabanı bağlantısı yapar", "HTTP isteğinden gelen string verileri (Form, Query) otomatik olarak C# nesnelerine dönüştürür", "HTML üretir", "CSS ekler"], correct: 1, difficulty: "medium", explanation: "HTTP protokolü metin tabanlıdır. Model Binding, bu metinleri (JSON, Form Data) sizin için otomatik olarak Int, DateTime veya Class türlerine (Parsing) dönüştürür.", code: `String '123' -> int 123` },
+                { question: "HTTP protokolü 'Stateless' (Durumsuz) bir protokoldür. Bu ne anlama gelir?", options: ["Sunucu her isteği bağımsız olarak değerlendirir, önceki isteği hatırlamaz", "Sunucu her zaman kapalıdır", "İnternet bağlantısı gerekmez", "Veriler şifrelenmez"], correct: 0, difficulty: "medium", explanation: "Stateless olduğu için, iki istek arasında veri taşımak amacıyla Cookie, Session veya Hidden Field gibi yöntemler kullanılır.", code: `Request 1 ≠ Request 2` },
+                { question: "Strongly Typed View (Güçlü Tipli Görünüm) kullanmanın avantajı nedir?", options: ["Daha yavaştır", "Derleme zamanında hata kontrolü ve Intellisense (Autocomplete) sağlar", "Daha zordur", "HTML yazmayı engeller"], correct: 1, difficulty: "hard", explanation: "ViewBag gibi dinamik yapılar yerine @model kullanmak, kod yazarken hata yapmanızı engeller ve IDE desteği almanızı sağlar.", code: `@model Ogrenci -> Model.Ad (Hata yok)` },
+                { question: "[HttpPost] attribute'u eklenmezse Action metodu varsayılan olarak hangi metodu kabul eder?", options: ["POST", "GET", "PUT", "DELETE"], correct: 1, difficulty: "medium", explanation: "Attribute belirtilmezse Action metotları varsayılan olarak HTTP GET isteklerini karşılar.", code: `public IActionResult Index() // GET` },
+                { question: "TempData'nın özelliği nedir?", options: ["Veri kalıcıdır", "Veri sadece bir sonraki isteğe kadar saklanır (Redirect sonrası)", "Veri veritabanına yazılır", "Veri sadece View'de görünür"], correct: 1, difficulty: "medium", explanation: "TempData, bir Request'ten diğerine (genellikle Redirect durumunda) veri taşımak için kullanılır ve okunduktan sonra silinir.", code: `TempData["Mesaj"] = "Kaydedildi";` },
+                { question: "IFormCollection ile veri almak ne zaman tercih edilir?", options: ["Her zaman", "Model sınıfı olmadığında veya dinamik formlarda", "Daha güvenli olduğu için", "Daha hızlı olduğu için"], correct: 1, difficulty: "medium", explanation: "Tip güvenliği (Type safety) olmadığı için IFormCollection genellikle sadece modelin belli olmadığı durumlarda kullanılır.", code: `public IActionResult Kaydet(IFormCollection form)` },
+                { question: "Sayfalar arası veri taşırken 'ViewBag' kullanmanın dezavantajı nedir?", options: ["Çok yavaştır", "Tip güvenliği (Intellisense) yoktur, hata yapmaya açıktır", "Veri taşımaz", "Sadece sayı taşır"], correct: 1, difficulty: "medium", explanation: "ViewBag dynamic olduğu için derleme zamanında hata vermez, çalışma zamanında hata alabilirsiniz (Runtime Error).", code: `ViewBag.YalisYazim = ... // Hata vermez` },
+                { question: "Model Binding başarısız olursa (örn: int alana harf girilirse) bunu nasıl anlarız?", options: ["Program çöker", "ModelState.IsValid false döner", "Hata vermez, null gelir", "Sayfa yenilenir"], correct: 1, difficulty: "hard", explanation: "Model Binding sistemi hataları ModelState sözlüğüne kaydeder. IsValid property'si kontrol edilmelidir.", code: `if (ModelState.IsValid) { ... }` },
+                { question: "Bir property'nin Model Binding'e dahil edilmemesini nasıl sağlarız?", options: ["private yaparak", "[BindNever] attribute ile", "static yaparak", "readonly yaparak"], correct: 1, difficulty: "hard", explanation: "[BindNever] attribute'u, formdan o isimde veri gelse bile model property'sinin güncellenmesini engeller.", code: `[BindNever]\npublic int Id { get; set; }` },
+                { question: "Complex Type Binding (İç içe nesneler) formda nasıl isimlendirilir?", options: ["Ad.Soyad", "Nested_Ad", "NesneAdi.PropertyAdi", "DirektPropertyAdi"], correct: 2, difficulty: "hard", explanation: "İç içe nesneler için nokta notasyonu kullanılır. Örn: Ogrenci.Adres.Sehir", code: `<input name="Adres.Sehir" />` },
+                { question: "Gönderilen form verisinde güvenlik için [ValidateAntiForgeryToken] neden kullanılır?", options: ["Veritabanını şifrelemek için", "CSRF (Siteler arası istek sahteciliği) saldırılarını önlemek için", "Daha hızlı göndermek için", "Formu güzelleştirmek için"], correct: 1, difficulty: "hard", explanation: "Bu attribute, formun gerçekten sizin sitenizden gönderildiğini doğrulayan bir token kontrolü yapar.", code: `[ValidateAntiForgeryToken]` },
+                { question: "URL'deki Query String'den (örn: ?id=5) veri almak için hangi attribute zorlanabilir?", options: ["[FromBody]", "[FromQuery]", "[FromHeader]", "[FromForm]"], correct: 1, difficulty: "medium", explanation: "[FromQuery] attribute'u, verinin sadece URL parametrelerinden (Query String) okunmasını sağlar.", code: `public IActionResult Get([FromQuery] int id)` },
+                { question: "JSON formatında gönderilen (AJAX) veriyi Controller'da karşılamak için hangisi gereklidir?", options: ["[FromBody]", "[FromForm]", "[FromQuery]", "[FromRoute]"], correct: 0, difficulty: "hard", explanation: "[FromBody], Request Body içindeki JSON verisini okuyup nesneye dönüştürür. Form post işlemlerinden farklıdır.", code: `public IActionResult Save([FromBody] Product p)` },
+                { question: "Aynı isimde hem Route verisi hem de Query String varsa, ASP.NET Core hangisini seçer?", options: ["Rastgele", "Route değerini", "Query String değerini", "Hata verir"], correct: 1, difficulty: "hard", explanation: "Varsayılan öncelik sırası: Form > Route > Query String şeklindedir.", code: `/Home/Edit/5?id=10 -> id=5 olur` },
+                { question: "Bir liste (List<string>) verisi formdan nasıl gönderilir?", options: ["Virgülle ayırarak", "name='L[0]', name='L[1]' şeklinde indeksleyerek", "Gönderilemez", "JSON yaparak"], correct: 1, difficulty: "hard", explanation: "Model Binding, name='Sehirler[0]', name='Sehirler[1]' şeklindeki inputları algılayıp Listeye dönüştürür.", code: `<input name="Tags[0]" value="mvc" />` },
+                { question: "Binding sırasında 'Culture' (Dil/Bölge) neden önemlidir?", options: ["Önemli değildir", "Ondalık sayı ayracı (Nokta vs Virgül) ve Tarih formatlarını etkilediği için", "Sadece saat için", "Renkler için"], correct: 1, difficulty: "medium", explanation: "Türkçe'de virgül (,), İngilizce'de nokta (.) ondalık ayracıdır. Yanlış kültür ayarı binding hatalarına yol açar.", code: `12.50 vs 12,50` }
+            ],
+            middleware: [
+                { question: "Middleware (Ara Yazılım) nedir?", options: ["Veritabanı sürücüsü", "View motoru", "Request ve Response pipeline'ındaki işlem birimleri", "JavaScript kütüphanesi"], correct: 2, difficulty: "easy", explanation: "Middleware, gelen isteği karşılayan, işleyen ve yanıt dönen bileşen zinciridir (Pipeline).", code: `app.Use...()` },
+                { question: "Statik dosyaları açmak için hangi middleware kullanılır?", options: ["app.UseHTML()", "app.UseStaticFiles()", "app.UseImages()", "app.UseAssets()"], correct: 1, difficulty: "easy", explanation: "wwwroot klasörünü dışarıya açmak için UseStaticFiles zorunludur.", code: `app.UseStaticFiles();` },
+                { question: "Middleware'ler hangi dosyada yapılandırılır?", options: ["HomeController.cs", "appsettings.json", "Program.cs (veya Startup.cs)", "Index.cshtml"], correct: 2, difficulty: "easy", explanation: "Uygulama başlangıç ayarları ve middleware zinciri Program.cs içinde tanımlanır.", code: `var app = builder.Build();\napp.Use...` },
+                { question: "Bir middleware zincirini sonlandıran metot hangisidir?", options: ["app.Use()", "app.Stop()", "app.Run()", "app.End()"], correct: 2, difficulty: "easy", explanation: "app.Run() metodu, kendisinden sonraki middleware'i çağırmaz (Next yok), dolayısıyla pipeline'ı bitirir (Terminal Middleware).", code: `app.Run(async context => ...)` },
+                { question: "Middleware 'Pipeline' (Boru Hattı) kavramı neyi ifade eder?", options: ["Veritabanı borusunu", "İsteklerin sırayla işlendiği ve yanıtın geri döndüğü zincirleme yapıyı", "İnternet kablosunu", "Hiçbir şeyi"], correct: 1, difficulty: "medium", explanation: "Pipeline, bir HTTP isteğinin uygulamaya girip, sırayla çeşitli middleware'lerden (Loglama -> Kimlik -> Statik Dosya -> MVC) geçerek işlenmesi mantığıdır.", code: `Request -> MW1 -> MW2 -> Response` },
+                { question: "Middleware mimarisinde 'Sıralama' (Order) neden kavramsal olarak kritiktir?", options: ["Rastgele olsa da çalışır", "Çünkü bir middleware, kendinden sonrakine bağımlı olabilir veya akışı kesebilir (Short-circuit)", "Sadece görseldir", "Kod okunabilirliği içindir"], correct: 1, difficulty: "medium", explanation: "Örneğin kimlik doğrulama yapılmadan yetkilendirme yapılamaz. Veya statik dosya bulunursa MVC'ye gitmeye gerek yoktur. Bu yüzden sıra mantıksal bir zorunluluktur.", code: `Önce Kimlik -> Sonra Yetki` },
+                { question: "Terminal Middleware nedir?", options: ["Konsol uygulamasıdır", "Pipeline'ı sonlandıran ve geriye dönen (next'i çağırmayan) middleware'dir", "Virüslü yazılımdır", "Veritabanı middleware'idir"], correct: 1, difficulty: "hard", explanation: "Terminal Middleware, işlemi bitirir ve response oluşturmaya başlar. Kendisinden sonraki middleware çalışmaz.", code: `app.Run() -> Bitiş` },
+                { question: "app.Use() metodunun özelliği nedir?", options: ["Sadece hata yakalar", "Zinciri sonlandırır", "İşi yapar ve next() ile sıradakine devreder", "Veritabanı açar"], correct: 2, difficulty: "medium", explanation: "app.Use(), hem istek gelirken hem yanıt dönerken işlem yapabilir ve next() ile akışı sürdürür.", code: `await next.Invoke();` },
+                { question: "Middleware sıralaması neden önemlidir?", options: ["Önemli değildir", "Alfabetik olmalıdır", "Güvenlik ve mantık sırasına göre çalışır (örn: Önce Kimlik, Sonra Yetki)", "Rastgele çalışır"], correct: 2, difficulty: "medium", explanation: "Sıralama kritiktir. Örneğin Authentication (Kimlik) middleware'i Authorization (Yetki) middleware'inden önce gelmelidir.", code: `UseAuthentication() -> UseAuthorization()` },
+                { question: "Routing işlemini başlatan middleware hangisidir?", options: ["UseEndpoints", "UseRouting", "UseMvc", "UseNavigation"], correct: 1, difficulty: "medium", explanation: "UseRouting(), gelen isteğin hangi Controller/Action'a gideceğine karar verir (Route Matching).", code: `app.UseRouting();` },
+                { question: "Geliştirme ortamında hata detaylarını görmek için hangisi kullanılır?", options: ["UseExceptionHandler", "UseDeveloperExceptionPage", "UseHsts", "UseError"], correct: 1, difficulty: "medium", explanation: "IsDevelopment() true ise DeveloperExceptionPage kullanılarak detaylı hata raporu gösterilir.", code: `if (app.Environment.IsDevelopment()) ...` },
+                { question: "app.Map() metodu ne işe yarar?", options: ["Harita gösterir", "Pipeline'ı belirli bir URL'ye göre dallandırır (Branching)", "Değişken eşler", "Veritabanı tablosu oluşturur"], correct: 1, difficulty: "hard", explanation: "Map, belirli bir URL yolu (path) ile eşleşen istekleri tamamen farklı bir middleware zincirine yönlendirir.", code: `app.Map("/admin", RunAdminPipeline);` },
+                { question: "Custom Middleware yazmak için hangi sınıf yapısı gereklidir?", options: ["Controller miras almalı", "Constructor'da RequestDelegate almalı ve Invoke metodu olmalı", "Static class olmalı", "Interface olmalı"], correct: 1, difficulty: "hard", explanation: "Bir sınıfın middleware olabilmesi için RequestDelegate alması ve 'Invoke' veya 'InvokeAsync' metoduna sahip olması gerekir.", code: `public async Task Invoke(HttpContext context)` },
+                { question: "HSTS (HTTP Strict Transport Security) middleware'i ne yapar?", options: ["Hızlandırır", "Sadece HTTPS kullanımını zorunlu kılar", "Veritabanını şifreler", "Resimleri sıkıştırır"], correct: 1, difficulty: "hard", explanation: "app.UseHsts(), tarayıcıya güvenli bağlantı (HTTPS) kullanması gerektiğini bildiren başlıklar ekler.", code: `app.UseHsts();` },
+                { question: "app.UseEndpoints() ne zaman çağrılır?", options: ["En başta", "En sonda", "UseRouting'den hemen sonra", "Farketmez"], correct: 2, difficulty: "hard", explanation: "UseEndpoints (veya MapControllerRoute), genellikle pipeline'ın sonunda yer alır ve eşleşen Action metodunu çalıştırır.", code: `app.MapControllerRoute(...);` },
+                { question: "Session (Oturum) mekanizmasını aktif etmek için hangi middleware gereklidir?", options: ["UseSession", "UseCookies", "UseStorage", "UseMemory"], correct: 0, difficulty: "medium", explanation: "Session verilerini kullanabilmek için 'app.UseSession()' middleware'inin eklenmesi gerekir.", code: `app.UseSession();` },
+                { question: "CORS (Cross-Origin Resource Sharing) politikalarını yönetmek için hangi middleware kullanılır?", options: ["UseSecurity", "UseCors", "UseRemote", "UseAccess"], correct: 1, difficulty: "medium", explanation: "Farklı domainlerden gelen isteklerin (örn: React app'ten API'ye) kabul edilmesi için UseCors kullanılır.", code: `app.UseCors(policy => policy.AllowAnyOrigin())` },
+                { question: "Yanıtların (Response) istemci veya sunucu tarafında önbelleklenmesi için hangi middleware kullanılır?", options: ["UseResponseCaching", "UseCaching", "UseMemoryCache", "UseSave"], correct: 0, difficulty: "hard", explanation: "UseResponseCaching, HTTP yanıtlarının belirli kurallara göre cache'lenmesini sağlar.", code: `app.UseResponseCaching();` },
+                { question: "Olmayan bir sayfaya gidildiğinde (404) özel bir mesaj göstermek için ne kullanılır?", options: ["Use404", "UseErrorPage", "UseStatusCodePages", "UseBlank"], correct: 2, difficulty: "medium", explanation: "UseStatusCodePages (veya Redirect'li versiyonları), 400-500 arası hata kodları için kullanıcı dostu sayfalar sunmanızı sağlar.", code: `app.UseStatusCodePages();` },
+                { question: "Middleware içindeki 'Custom Logic' (Özel Mantık) genellikle hangi metoda yazılır?", options: ["Main", "Invoke (veya InvokeAsync)", "Run", "Start"], correct: 1, difficulty: "hard", explanation: "Conventional Middleware sınıflarında asıl iş yapan metot 'InvokeAsync' metodudur.", code: `public async Task InvokeAsync(HttpContext context)` }
+            ],
+        };
+
+        let currentTopic = '';
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        function startQuiz(topic) {
+            currentTopic = topic;
+            currentQuestionIndex = 0;
+            score = 0;
+
+            if (topic === 'all') {
+                currentQuestions = [];
+                Object.values(questions).forEach(topicQuestions => {
+                    currentQuestions = currentQuestions.concat(topicQuestions);
+                });
+                currentQuestions.sort(() => Math.random() - 0.5);
+                currentQuestions = currentQuestions.slice(0, 30);
+            } else {
+                currentQuestions = [...questions[topic]];
+                currentQuestions.sort(() => Math.random() - 0.5);
+            }
+
+            document.getElementById('topic-selection').style.display = 'none';
+            document.getElementById('quiz-area').style.display = 'block';
+            document.getElementById('score-screen').style.display = 'none';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const q = currentQuestions[currentQuestionIndex];
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('explanation').style.display = 'none';
+
+            const progress = ((currentQuestionIndex) / currentQuestions.length) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = `Soru ${currentQuestionIndex + 1} / ${currentQuestions.length}`;
+
+            let html = `
+                <div class="question-header">
+                    <span class="question-number">Soru ${currentQuestionIndex + 1}</span>
+                    <span class="difficulty ${q.difficulty === 'easy' ? 'easy' : q.difficulty === 'medium' ? 'medium' : 'hard'}">
+                        ${q.difficulty === 'easy' ? 'Kolay' : q.difficulty === 'medium' ? 'Orta' : 'Zor'}
+                    </span>
+                </div>
+                <div class="question-text">${q.question}</div>
+                <div class="options">
+            `;
+
+            const letters = ['A', 'B', 'C', 'D'];
+            q.options.forEach((option, index) => {
+                html += `
+                <div class="option" onclick="checkAnswer(${index})" id="option-${index}">
+                    <span class="option-letter">${letters[index]}</span>
+                    <span>${option}</span>
+                </div>
+                `;
+            });
+
+            html += '</div>';
+            document.getElementById('question-box').innerHTML = html;
+        }
+
+        function checkAnswer(selectedIndex) {
+            if (answered) return;
+            answered = true;
+            const q = currentQuestions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+
+            options.forEach((opt, index) => {
+                opt.classList.add('disabled');
+                if (index === q.correct) opt.classList.add('correct');
+                else if (index === selectedIndex) opt.classList.add('wrong');
+            });
+
+            const explanation = document.getElementById('explanation');
+            const explanationText = document.getElementById('explanation-text');
+            const explanationCode = document.getElementById('explanation-code');
+
+            if (selectedIndex === q.correct) {
+                score++;
+                explanation.classList.remove('wrong-answer');
+                explanation.querySelector('h4').textContent = '✅ Doğru!';
+            } else {
+                explanation.classList.add('wrong-answer');
+                explanation.querySelector('h4').textContent = '❌ Yanlış! Doğru cevap: ' + ['A', 'B', 'C', 'D'][q.correct];
+            }
+
+            explanationText.textContent = q.explanation;
+            explanationCode.textContent = q.code || '';
+            explanation.style.display = 'block';
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.style.display = 'block';
+            nextBtn.textContent = currentQuestionIndex < currentQuestions.length - 1 ? 'Sonraki Soru →' : 'Sonuçları Gör →';
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                showScore();
+            }
+        }
+
+        function showScore() {
+            document.getElementById('quiz-area').style.display = 'none';
+            document.getElementById('score-screen').style.display = 'block';
+
+            const percentage = Math.round((score / currentQuestions.length) * 100);
+            document.getElementById('final-score').textContent = percentage + '%';
+            document.getElementById('correct-count').textContent = score;
+            document.getElementById('wrong-count').textContent = currentQuestions.length - score;
+
+            let message = '';
+            if (percentage >= 90) message = '🎉 Mükemmel!';
+            else if (percentage >= 70) message = '👍 Çok İyi!';
+            else if (percentage >= 50) message = '📚 İyi, Biraz Daha Çalış!';
+            else message = '💪 Tekrar Etmen Gerekiyor!';
+
+            document.getElementById('score-message').textContent = message;
+        }
+
+        function backToTopics() {
+            document.getElementById('topic-selection').style.display = 'block';
+            document.getElementById('quiz-area').style.display = 'none';
+            document.getElementById('score-screen').style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>
